@@ -1,0 +1,285 @@
+* { box-sizing: border-box; }
+
+body {
+  width: 290px;
+  margin: 0;
+  background: #1b2130;
+  color: #e7ecf5;
+  font: 13px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #232c40;
+  border-bottom: 1px solid #33405c;
+}
+
+h1 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: .3px;
+  flex: 1;
+}
+
+#version { font-size: 10px; color: #8b9ab8; }
+
+/* Zurück zur Übersicht, nur in einem Werkzeug sichtbar. */
+.back {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  margin-left: -4px;
+  padding: 0 0 2px;
+  line-height: 1;
+  font-size: 19px;
+  color: #cfdaee;
+  background: #1b2130;
+  border: 1px solid #33405c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.back:hover { background: #2f6bdd; border-color: #2f6bdd; color: #fff; }
+
+main { padding: 12px 14px; }
+
+/* --------------------------------------------------------- Ansichtswechsel */
+
+.view { display: none; }
+
+body[data-view="clicker"] #view-clicker,
+body[data-view="scroller"] #view-scroller,
+body[data-view="marker"] #view-marker { display: block; }
+
+body[data-view="home"] #view-home { display: grid; }
+
+/* ------------------------------------------------------ Übersicht: Kacheln */
+
+.grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 6px 10px;
+  color: #e7ecf5;
+  background: #161c2a;
+  border: 1px solid #2b3550;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  font: inherit;
+}
+
+.tile:hover { background: #202839; border-color: #3d4d73; }
+.tile:active { background: #253048; }
+
+.tile-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #7fa8ef;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tile:hover .tile-icon { stroke: #a8c6ff; }
+
+.tile-name { font-size: 11px; font-weight: 600; line-height: 1.2; }
+.tile-state { font-size: 9.5px; line-height: 1.25; color: #8b9ab8; }
+
+/* ------------------------------------------------------------- Werkzeuge */
+
+.tool {
+  background: #161c2a;
+  border: 1px solid #2b3550;
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.tool-desc { margin: 0 0 10px; font-size: 11.5px; color: #b9c6de; }
+
+button.primary {
+  width: 100%;
+  background: #2f6bdd;
+  border: 1px solid #2f6bdd;
+  color: #fff;
+  font-weight: 600;
+  font-size: 12.5px;
+  border-radius: 7px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+button.primary:hover { background: #3b79ee; }
+
+.hint { margin: 9px 0 0; font-size: 10.5px; color: #7b8aa8; }
+
+.msg { margin: 10px 0 0; font-size: 11.5px; color: #ffd479; min-height: 15px; }
+
+/* Auf der Übersicht gibt es nichts zu melden - dort keine leere Zeile. */
+body[data-view="home"] .msg { display: none; }
+
+footer {
+  padding: 9px 14px 11px;
+  border-top: 1px solid #2b3550;
+  font-size: 10.5px;
+  color: #6f80a3;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #d7e0f0;
+  cursor: pointer;
+  background: #1b2130;
+  border: 1px solid #2b3550;
+  border-radius: 7px;
+  padding: 7px 9px;
+}
+
+.switch:hover { background: #202839; }
+
+.switch input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #2f6bdd;
+  cursor: pointer;
+}
+
+/* Liste des Textmarkers: Websites, darunter die einzelnen Markierungen. */
+
+.sites {
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #2b3550;
+  border-radius: 7px;
+  background: #1b2130;
+}
+
+.sites .empty {
+  padding: 9px 10px;
+  font-size: 11.5px;
+  color: #7b8aa8;
+}
+
+.site + .site { border-top: 1px solid #2b3550; }
+
+.site-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px 7px 9px;
+  cursor: pointer;
+}
+
+.site-head:hover { background: #202839; }
+
+.site-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: #dbe4f4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-count {
+  font-size: 10px;
+  color: #9fb0d0;
+  background: #232c40;
+  border: 1px solid #33405c;
+  border-radius: 9px;
+  padding: 1px 6px;
+}
+
+.x {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  line-height: 1;
+  font-size: 12px;
+  color: #9fb0d0;
+  background: transparent;
+  border: 1px solid #33405c;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.x:hover { color: #fff; background: #b64545; border-color: #b64545; }
+
+.entries { display: none; padding: 0 8px 7px 9px; }
+.site.open .entries { display: block; }
+
+.entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.entry + .entry { border-top: 1px solid #232c40; }
+
+.entry-text {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #b9c6de;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.entry-text::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #ffe36e;
+  margin-right: 5px;
+}
+
+.entry-text:hover { color: #e7ecf5; }
+
+/* Unterseite innerhalb einer Website */
+
+.page + .page { margin-top: 6px; border-top: 1px solid #232c40; padding-top: 5px; }
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 2px;
+}
+
+.page-name {
+  flex: 1;
+  font-size: 10.5px;
+  color: #8fa2c4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-head .x { width: 17px; height: 17px; font-size: 10px; }
+.page-head .site-count { font-size: 9.5px; padding: 0 5px; }
