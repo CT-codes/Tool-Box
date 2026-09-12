@@ -52,14 +52,16 @@ main { padding: 12px 14px; }
 
 body[data-view="clicker"] #view-clicker,
 body[data-view="scroller"] #view-scroller,
-body[data-view="marker"] #view-marker { display: block; }
+body[data-view="marker"] #view-marker,
+body[data-view="putzer"] #view-putzer { display: block; }
 
 body[data-view="home"] #view-home { display: grid; }
 
 /* ------------------------------------------------------ Übersicht: Kacheln */
 
+/* Vier Werkzeuge, zwei Reihen zu zwei Kacheln. */
 .grid {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -283,3 +285,181 @@ footer {
 
 .page-head .x { width: 17px; height: 17px; font-size: 10px; }
 .page-head .site-count { font-size: 9.5px; padding: 0 5px; }
+
+/* ------------------------------------------------------------ Datenputzer */
+
+/* Aktuelle Website mit dem Knopf, sie zu schützen, darunter was dort liegt. */
+.now {
+  margin-bottom: 8px;
+  padding: 6px 7px 6px 9px;
+  background: #1b2130;
+  border: 1px solid #2b3550;
+  border-radius: 7px;
+}
+
+.now-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.now-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: #dbe4f4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.now.kept .now-name { color: #8fe0a8; }
+
+.mini {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 10.5px;
+  color: #cfdaee;
+  background: #232c40;
+  border: 1px solid #33405c;
+  border-radius: 5px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.mini:hover:not(:disabled) { background: #2f6bdd; border-color: #2f6bdd; color: #fff; }
+.mini:disabled { opacity: .45; cursor: default; }
+
+/* Was auf der aktuellen Website liegt. Leer bleibt der Block unsichtbar. */
+.info-rows:not(:empty) {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px solid #2b3550;
+}
+
+.info-row {
+  display: flex;
+  gap: 6px;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.info-row .k {
+  flex: 1;
+  color: #8fa2c4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.info-row .v { flex: 0 0 auto; color: #cfdaee; }
+.info-row.leer .v { color: #7b8aa8; }
+
+/* Farbe nur bei Cookies und localStorage - nur dort sagt die Menge etwas aus.
+ * Der Grund steht jeweils im Tooltip, die Farbe allein trägt ihn nicht. */
+.info-row .v.gut { color: #8fe0a8; }
+.info-row .v.mittel { color: #f2b06a; }
+.info-row .v.schlecht { color: #ef8f8f; }
+
+.info-note {
+  margin: 4px 0 0;
+  font-size: 9.5px;
+  line-height: 1.35;
+  color: #6f80a3;
+  white-space: pre-line;
+}
+
+.info-note:empty { display: none; }
+
+#view-putzer .switch + .switch { margin-top: 6px; }
+
+/* Anzahl in der Kopfzeile eines aufklappbaren Blocks. */
+.summe { color: #7b8aa8; font-weight: normal; }
+
+/* Liste der geschützten Domains: schmaler als beim Textmarker, dort gibt es
+ * nichts aufzuklappen. Ohne eigene Höhengrenze, damit nie zwei Bildläufe
+ * ineinanderstecken - aufgeklappt scrollt allein das Popup. */
+#pzList { margin-top: 7px; max-height: none; }
+#pzList .site-head { padding: 4px 7px 4px 9px; cursor: default; }
+#pzList .x { width: 18px; height: 18px; font-size: 11px; }
+
+#view-putzer button.primary { margin-top: 10px; }
+#view-putzer .hint { min-height: 14px; }
+
+/* --------------------------------------- Zusatz ohne Whitelist-Schutz */
+
+.extra {
+  margin-top: 11px;
+  border-top: 1px solid #2b3550;
+  padding-top: 9px;
+}
+
+.extra > summary {
+  font-size: 11.5px;
+  color: #b9c6de;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.extra > summary::-webkit-details-marker { display: none; }
+
+.extra > summary::before {
+  content: "▸";
+  font-size: 10px;
+  color: #7b8aa8;
+}
+
+.extra[open] > summary::before { content: "▾"; }
+.extra > summary:hover { color: #e7ecf5; }
+
+.warn {
+  margin: 8px 0;
+  padding: 7px 8px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #f0c9a0;
+  background: #2a2118;
+  border: 1px solid #5c4326;
+  border-radius: 6px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #d7e0f0;
+}
+
+.row select {
+  flex: 1;
+  font: inherit;
+  font-size: 11.5px;
+  color: #e7ecf5;
+  background: #1b2130;
+  border: 1px solid #2b3550;
+  border-radius: 6px;
+  padding: 5px 6px;
+  cursor: pointer;
+}
+
+button.danger {
+  width: 100%;
+  margin-top: 9px;
+  background: #1b2130;
+  border: 1px solid #7a3b3b;
+  color: #e79a9a;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  border-radius: 7px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+button.danger:hover { background: #b64545; border-color: #b64545; color: #fff; }
+button.danger.armed { background: #b64545; border-color: #b64545; color: #fff; }

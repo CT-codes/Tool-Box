@@ -1,7 +1,7 @@
 # Tool-Box
 
 Browsererweiterung für Brave (Manifest V3, läuft ebenso in Chrome und Edge).
-Ein Werkzeugkasten, der nach und nach wächst. Enthalten sind bisher drei Werkzeuge.
+Ein Werkzeugkasten, der nach und nach wächst. Enthalten sind bisher vier Werkzeuge.
 
 ## Installation in Brave
 
@@ -15,9 +15,10 @@ und die betroffenen Tabs neu laden.
 
 ## Übersicht im Popup
 
-Ein Klick auf das Tool-Box-Symbol öffnet die Übersicht: drei Kacheln nebeneinander, je
+Ein Klick auf das Tool-Box-Symbol öffnet die Übersicht: vier Kacheln in zwei Reihen, je
 eine je Werkzeug, mit Symbol, Name und dem aktuellen Stand (Anzahl der Abfolgen, an oder
-aus, Anzahl der Markierungen). Erst ein Klick auf eine Kachel öffnet das Werkzeug.
+aus, Anzahl der Markierungen, an oder aus mit der Zahl der Ausnahmen). Erst ein Klick auf
+eine Kachel öffnet das Werkzeug.
 
 Im Werkzeug steht sein Name im Kopf, links daneben führt **‹** zurück zur Übersicht,
 ebenso `Esc`. Auf der Übersicht schließt `Esc` das Popup wie gewohnt.
@@ -121,13 +122,122 @@ Gelöscht wird sofort, auch in bereits offenen Tabs. Abgelegt sind die Markierun
 einer IndexedDB der Erweiterung (`toolbox`, Speicher `highlights`) und damit getrennt
 von den Daten der besuchten Websites.
 
+## Werkzeug 4: Datenputzer
+
+Der Datenputzer löscht die Daten einer Website, sobald deren **letzter Tab geschlossen**
+wird, und auf Knopfdruck für alle Websites auf einmal. Websites auf der **Whitelist**
+bleiben unangetastet.
+
+Gelöscht werden Cookies, Zwischenspeicher, `localStorage`, `indexedDB`, Cache Storage,
+Service Worker sowie die alten Ablagen WebSQL und Dateisystem. Verlauf, Downloadliste,
+Formulardaten und Passwörter fasst das Werkzeug dabei **nicht** an — siehe unten.
+
+### Whitelist
+
+Im Werkzeug steht oben die Website des aktuellen Tabs mit ihrer
+registrierbaren Domain (`news.example.co.uk` erscheint als `example.co.uk`).
+
+- **Schützen** setzt sie auf die Whitelist, **Freigeben** nimmt sie wieder herunter.
+- Die Liste selbst steht weiter unten hinter **Whitelist**; die Kopfzeile nennt die
+  Anzahl, ein Klick klappt sie auf. Jede Domain ist einzeln über **✕** löschbar. Beim
+  Schützen klappt der Block von selbst auf, damit der neue Eintrag zu sehen ist.
+- Die Liste liegt allein in `chrome.storage.local` — keine Synchronisierung in die
+  Cloud, keine Telemetrie, kein Server.
+
+Eine geschützte Domain schützt auch ihre Unterdomains. Cookies kann der Browser ohnehin
+nur je Domain ausnehmen; für `localStorage` und Verwandte merkt sich der Datenputzer
+zusätzlich die Herkünfte, unter denen eine geschützte Domain tatsächlich besucht wurde
+(z. B. `https://mail.example.com`), damit auch diese verschont bleiben. Über
+ungeschützte Domains führt er bewusst kein solches Verzeichnis.
+
+### Was liegt auf dieser Website?
+
+Unter der aktuellen Website steht, was dort tatsächlich gespeichert ist — gemessen
+erst, wenn der Datenputzer geöffnet wird:
+
+| Zeile | Woher die Zahl kommt |
+|---|---|
+| Cookies | exakt: Anzahl und ungefähre Größe, gezählt über die Cookie-Ablage des Browsers |
+| Datenbanken, Cache Storage, Service Worker, Dateisystem | vom Browser gemeldeter Verbrauch je Art, aufgeschlüsselt |
+| localStorage | Anzahl der Einträge und deren Größe |
+
+Gezeigt werden nur Zeilen, in denen auch etwas liegt. Fehlt alles, steht dort
+„Gespeicherte Daten: keine".
+
+Zwei der Zeilen sind eingefärbt, weil dort die Menge wirklich etwas bedeutet:
+
+| Zeile | grün | orange | rot |
+|---|---|---|---|
+| Cookies | unter 4 KB | ab 4 KB | ab 8 KB |
+| localStorage | unter 5 MB | ab 5 MB | ab 20 MB |
+
+- **Cookies** gehen bei **jeder einzelnen Anfrage** an die Website mit, auch für jedes
+  Bild und jeden Skript-Aufruf. Ab etwa 4 KB macht sich das beim Hochladen bemerkbar, ab
+  etwa 8 KB weisen viele Server die Anfrage rundweg ab (Fehler 400 oder 431). Deshalb
+  zählen hier schon Kilobyte.
+- **localStorage** wird beim Seitenaufbau am Stück gelesen und blockiert dabei —
+  gemessen grob 2 bis 3 ms je Megabyte. Unter 1 MB merkt man nichts, 20 MB kosten schon
+  rund 50 ms, bevor die Seite weitermachen kann.
+
+Datenbanken und Cache Storage bleiben absichtlich **ohne Farbe**: sie laufen nebenher,
+ohne den Seitenaufbau aufzuhalten, und kosten nur Plattenplatz. Eine Warnung wäre dort
+irreführend. Was die jeweilige Farbe bedeutet, steht im Tooltip der Zeile — die Farbe
+allein trägt die Begründung nicht.
+
+Drei Einschränkungen, die in der Box auch benannt sind:
+
+- **Der Browser-Cache lässt sich nicht auslesen.** Dafür gibt es keine Schnittstelle.
+  Gelöscht wird er trotzdem.
+- **Die Speicherwerte sind ungefähr.** Der Browser rundet sie absichtlich, damit
+  Websites daraus nichts über den Nutzer ableiten.
+- **Gemessen werden kann nur eine offene Seite** mit `http` oder `https`; dazu läuft
+  kurz ein reines Leseskript in der Seite. Auf internen Seiten steht deshalb nichts.
+
+Nach **Jetzt Browser bereinigen** wird gleich neu gemessen — man sieht also
+unmittelbar, was verschwunden ist. Steht die Website auf der Whitelist, meldet die Box
+zusätzlich „Geschützt: bleibt liegen."
+
+Unter dem Knopf steht die Bilanz: wie viele Websites bisher bereinigt wurden und wie
+viele Cookies dabei verschwunden sind — beim automatischen Löschen wie beim Knopf.
+Gezählt werden die Cookies unmittelbar vor dem Löschen, beim Knopf über den Vergleich
+der Cookie-Ablage vorher und nachher. Websites ohne Cookies fehlen in dieser Zahl, und
+der Seitenspeicher lässt sich nicht mitzählen: beim automatischen Löschen ist der Tab
+schon zu, beim Knopf geht es um alle Websites auf einmal. Welche Websites es waren,
+merkt sich der Datenputzer bewusst nicht.
+
+### Automatisch beim Tab-Schließen
+
+Der Schalter **Beim Schließen des letzten Tabs automatisch löschen** ist von Haus aus
+an. Der Dienst zählt mit, wie viele Tabs je Domain offen sind; erst wenn der letzte
+davon zugeht, wird für genau diese Herkunft gelöscht. Solange noch irgendein Tab
+derselben Domain offen ist — auch in einem anderen Fenster — passiert nichts.
+
+Alle fünf Minuten prüft der Dienst zusätzlich nach, ob ihm ein Tab-Ende entgangen ist
+(Absturz, schlafender Dienst), und holt das Löschen dann nach.
+
+### Alles auf einmal
+
+**Jetzt Browser bereinigen** löscht die Daten **aller** Websites auf einmal und nimmt
+dabei die Whitelist aus — nicht nur die der gerade offenen Seite. Unter dem Knopf steht
+die Bilanz mit dem Zeitpunkt der letzten Bereinigung.
+
+### Verlauf und Downloads (ohne Whitelist-Schutz)
+
+Aufgeklappt unter **Verlauf und Downloads** stehen zwei Häkchen und eine Auswahl, wie
+weit zurück gelöscht werden soll (letzte Stunde, letzte 24 Stunden, letzte 7 Tage,
+alles). Diese beiden Kategorien kann der Browser **nur im Ganzen** löschen, nicht je
+Website — auch Einträge geschützter Websites verschwinden dabei. Deshalb sind sie
+bewusst vom Rest getrennt, haben einen eigenen Warnhinweis und einen eigenen Knopf, der
+**zweimal** geklickt werden muss.
+
 ## Aufbau
 
 | Datei | Aufgabe |
 |---|---|
 | `manifest.json` | Erweiterungsbeschreibung (MV3) |
 | `background.js` | Dienst: meldet die Tab-ID, räumt Tab-Zustände auf, führt die Ablage des Textmarkers |
-| `popup/` | Übersicht mit drei Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
+| `background/putzer.js` | Datenputzer: Tab-Zählung je Domain, Whitelist, Löschaufträge |
+| `popup/` | Übersicht mit vier Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
 | `content/clicker.js` | Web-Klicker: Bedienfeld, Aufnahme, Wiedergabe |
 | `content/scroller.js` | Scroller rechts unten |
 | `content/marker.js` | Textmarker: Auswahl-Symbol, Markieren, Löschen, Wiedereintragen |
@@ -144,3 +254,28 @@ von den Daten der besuchten Websites.
 - Reicht eine neue Auswahl in eine bestehende Markierung hinein, wird nur der noch
   freie Teil eingefärbt.
 - Dieselbe Seite mit anderen Abfrageparametern (`?…`) gilt als andere Unterseite.
+- Verlauf, Downloadliste, Formulardaten und Passwörter kennen im Browser **keine**
+  Ausnahme je Website. Die ersten beiden gibt es deshalb nur als getrennten Zusatz mit
+  Warnhinweis, die letzten beiden rührt der Datenputzer gar nicht an.
+- Die registrierbare Domain wird über eine Liste der gängigen zusammengesetzten
+  Endungen bestimmt (`co.uk`, `com.au` und weitere). Bei seltenen mehrteiligen Endungen
+  kann sie danebenliegen; im Zweifel die betroffene Domain auf die Whitelist setzen.
+- Gelöscht wird erst beim **Schließen** des letzten Tabs. Wird der letzte Tab einer
+  Website stattdessen auf eine andere Adresse weitergeleitet, bleiben ihre Daten
+  zunächst liegen — bis zum nächsten „Jetzt Browser bereinigen".
+- Wird der Browser beendet, während noch gelöscht wird, kann das Löschen ausfallen. Die
+  Daten sind dann beim nächsten Start noch da und verschwinden erst, wenn die Website
+  wieder geöffnet und ihr letzter Tab geschlossen wird — oder mit dem Knopf
+  „Jetzt Browser bereinigen".
+- Die Infobox misst den Browser-Cache nicht (keine Schnittstelle), rundet die
+  Speicherwerte wie der Browser sie meldet und kann nur offene Seiten messen. Die
+  Cookie-Zahl dagegen ist genau.
+- Die Farbstufen sind Richtwerte, keine Messung am eigenen Rechner: wie stark sich viel
+  `localStorage` auswirkt, hängt von Platte und Prozessor ab. Die Cookie-Grenzen richten
+  sich nach den üblichen Vorgaben von Servern und Zwischenstationen.
+- Die Farbe allein sagt nicht, warum: der Grund steht im Tooltip der jeweiligen Zeile.
+- Die Whitelist ist zugeklappt, solange man sie nicht braucht. Aufgeklappt wird die
+  Ansicht länger als das Popup hoch ist und das Popup bekommt einen Bildlauf — dafür
+  nie zwei ineinander.
+- In der Bilanz stehen Websites und Cookies, nicht die gelöschten Datenmengen: sobald
+  der Tab zu ist, lässt sich der Seitenspeicher nicht mehr messen.

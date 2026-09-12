@@ -1,8 +1,11 @@
 /* Tool-Box - Hintergrunddienst
  * Aufgaben: Tab-ID an das Content-Skript melden, Tab-Zustände aufräumen,
  * Ablage des Textmarkers in einer IndexedDB führen (Popup und Seiten greifen darauf zu).
+ * Der Datenputzer bringt seine eigenen Ereignisse mit und liegt in einer eigenen Datei.
  */
 'use strict';
+
+import { handlePutzer } from './background/putzer.js';
 
 const TAB_PREFIX = 'toolbox.webklicker.tab.';
 
@@ -120,6 +123,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'tb:getTabId') {
     sendResponse({ tabId: sender.tab ? sender.tab.id : null });
+    return true;
+  }
+
+  if (typeof msg.type === 'string' && msg.type.startsWith('tb:pz:')) {
+    handlePutzer(msg)
+      .then((res) => sendResponse(res))
+      .catch((e) => sendResponse({ ok: false, error: String(e && e.message ? e.message : e) }));
     return true;
   }
 
