@@ -12,7 +12,7 @@
     return;
   }
 
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const SEQ_KEY = 'toolbox.webklicker.sequences';
   const MAX_STEP_DELAY = 15000;
 

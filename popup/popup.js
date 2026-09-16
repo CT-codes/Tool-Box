@@ -1,15 +1,19 @@
-/* Tool-Box - Popup: Übersicht mit vier Kacheln; ein Klick öffnet das Werkzeug.
+/* Tool-Box - Popup: Übersicht mit fünf Kacheln; ein Klick öffnet das Werkzeug.
  * Werkzeuge: Panel des Web-Klickers, Schalter des Scrollers, Liste der
- * Markierungen des Textmarkers nach Website, Whitelist des Datenputzers. */
+ * Markierungen des Textmarkers nach Website, Whitelist des Datenputzers,
+ * Schalter der Bild-Lupe. */
 'use strict';
 
 const SEQ_KEY = 'toolbox.webklicker.sequences';
 const SCROLL_KEY = 'toolbox.scroller.enabled';
+const LUPE_KEY = 'toolbox.lupe.enabled';
 
 const msgEl = document.getElementById('msg');
 const btn = document.getElementById('toggle');
 const scrollBox = document.getElementById('scrollOn');
 const scrollState = document.getElementById('scrollState');
+const lupeBox = document.getElementById('lupeOn');
+const lupeState = document.getElementById('lupeState');
 const hlList = document.getElementById('hlList');
 const hlCount = document.getElementById('hlCount');
 const backBtn = document.getElementById('back');
@@ -28,7 +32,8 @@ const TITLES = {
   clicker: 'Web-Klicker',
   scroller: 'Scroller',
   marker: 'Textmarker',
-  putzer: 'Datenputzer'
+  putzer: 'Datenputzer',
+  lupe: 'Bild-Lupe'
 };
 
 function showView(view) {
@@ -101,6 +106,26 @@ scrollBox.addEventListener('change', async () => {
   paintScrollState(on);
   await chrome.storage.local.set({ [SCROLL_KEY]: on });
   say(on ? 'Scroller eingeschaltet.' : 'Scroller ausgeschaltet.');
+});
+
+/* -------------------------------------------------------------- Bild-Lupe */
+
+function paintLupeState(on) {
+  lupeBox.checked = on;
+  lupeState.textContent = on ? 'an · Taste Z' : 'aus';
+}
+
+async function showLupeState() {
+  const data = await chrome.storage.local.get(LUPE_KEY);
+  // Vorgabe: eingeschaltet, solange nichts anderes gespeichert ist.
+  paintLupeState(!(data && data[LUPE_KEY] === false));
+}
+
+lupeBox.addEventListener('change', async () => {
+  const on = lupeBox.checked;
+  paintLupeState(on);
+  await chrome.storage.local.set({ [LUPE_KEY]: on });
+  say(on ? 'Bild-Lupe eingeschaltet.' : 'Bild-Lupe ausgeschaltet.');
 });
 
 /* -------------------------------------------------------------- Textmarker */
@@ -251,6 +276,7 @@ async function showHighlights() {
 
 showSequenceCount();
 showScrollState();
+showLupeState();
 showHighlights();
 
 /* ------------------------------------------------------------ Datenputzer */

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Tool-Box",
-  "version": "1.4.0",
-  "description": "Werkzeugkasten für den Browser. Werkzeuge: Web-Klicker (Mehrfachklick und Klick-Abfolgen), Scroller, Textmarker und Datenputzer.",
+  "version": "1.5.0",
+  "description": "Werkzeugkasten für den Browser. Werkzeuge: Web-Klicker (Mehrfachklick und Klick-Abfolgen), Scroller, Textmarker, Datenputzer und Bild-Lupe.",
   "permissions": ["storage", "scripting", "activeTab", "tabs", "browsingData", "alarms", "cookies"],
   "host_permissions": ["<all_urls>"],
   "action": {
@@ -26,7 +26,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/clicker.js", "content/scroller.js", "content/marker.js"],
+      "js": ["content/clicker.js", "content/scroller.js", "content/marker.js", "content/lupe.js"],
       "run_at": "document_idle",
       "all_frames": false
     }

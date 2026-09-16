@@ -53,17 +53,20 @@ main { padding: 12px 14px; }
 body[data-view="clicker"] #view-clicker,
 body[data-view="scroller"] #view-scroller,
 body[data-view="marker"] #view-marker,
-body[data-view="putzer"] #view-putzer { display: block; }
+body[data-view="putzer"] #view-putzer,
+body[data-view="lupe"] #view-lupe { display: block; }
 
 body[data-view="home"] #view-home { display: grid; }
 
 /* ------------------------------------------------------ Übersicht: Kacheln */
 
-/* Vier Werkzeuge, zwei Reihen zu zwei Kacheln. */
+/* Zwei Kacheln je Reihe; bleibt eine übrig, nimmt sie die ganze Breite. */
 .grid {
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
+
+.tile.wide { grid-column: 1 / -1; }
 
 .tile {
   display: flex;
@@ -108,6 +111,17 @@ body[data-view="home"] #view-home { display: grid; }
 }
 
 .tool-desc { margin: 0 0 10px; font-size: 11.5px; color: #b9c6de; }
+
+kbd {
+  font: inherit;
+  font-size: .92em;
+  font-weight: 600;
+  color: #dbe4f4;
+  background: #232c40;
+  border: 1px solid #33405c;
+  border-radius: 4px;
+  padding: 0 4px;
+}
 
 button.primary {
   width: 100%;

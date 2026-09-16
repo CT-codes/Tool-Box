@@ -9,11 +9,11 @@
   <header>
     <button id="back" class="back" type="button" title="Zurück zur Übersicht" hidden>‹</button>
     <h1 id="title">Tool-Box</h1>
-    <span id="version">v1.4.0</span>
+    <span id="version">v1.5.0</span>
   </header>
 
   <main>
-    <!-- Übersicht: vier Kacheln, ein Klick öffnet das Werkzeug -->
+    <!-- Übersicht: fünf Kacheln, ein Klick öffnet das Werkzeug -->
     <div id="view-home" class="view grid">
       <button class="tile" type="button" data-view="clicker">
         <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,6 +45,14 @@
         </svg>
         <span class="tile-name">Datenputzer</span>
         <span class="tile-state" id="pzState">an</span>
+      </button>
+
+      <button class="tile wide" type="button" data-view="lupe">
+        <svg class="tile-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM16 16l5 5M7 10.5h7M10.5 7v7"></path>
+        </svg>
+        <span class="tile-name">Bild-Lupe</span>
+        <span class="tile-state" id="lupeState">an</span>
       </button>
     </div>
 
@@ -139,6 +147,22 @@
         </div>
         <button id="pzWipe" class="danger" type="button">Löschen</button>
       </details>
+    </section>
+
+    <section id="view-lupe" class="view tool">
+      <p class="tool-desc">
+        Maus über ein Bild halten und <kbd>Z</kbd> drücken: das Bild erscheint groß, in der
+        größten Fassung, die die Seite mitliefert.
+      </p>
+      <label class="switch">
+        <input type="checkbox" id="lupeOn" checked>
+        <span>Auf allen Seiten aktiv</span>
+      </label>
+      <p class="hint">
+        Im großen Bild zoomt das Mausrad weiter hinein, Ziehen verschiebt, <kbd>0</kbd>
+        passt wieder ein. <kbd>Z</kbd>, <kbd>Esc</kbd> oder ein Klick daneben schließt. In Eingabefeldern bleibt
+        <kbd>Z</kbd> ein normaler Buchstabe.
+      </p>
     </section>
 
     <p id="msg" class="msg"></p>

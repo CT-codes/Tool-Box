@@ -1,7 +1,7 @@
 # Tool-Box
 
 Browsererweiterung für Brave (Manifest V3, läuft ebenso in Chrome und Edge).
-Ein Werkzeugkasten, der nach und nach wächst. Enthalten sind bisher vier Werkzeuge.
+Ein Werkzeugkasten, der nach und nach wächst. Enthalten sind bisher fünf Werkzeuge.
 
 ## Installation in Brave
 
@@ -15,10 +15,11 @@ und die betroffenen Tabs neu laden.
 
 ## Übersicht im Popup
 
-Ein Klick auf das Tool-Box-Symbol öffnet die Übersicht: vier Kacheln in zwei Reihen, je
-eine je Werkzeug, mit Symbol, Name und dem aktuellen Stand (Anzahl der Abfolgen, an oder
-aus, Anzahl der Markierungen, an oder aus mit der Zahl der Ausnahmen). Erst ein Klick auf
-eine Kachel öffnet das Werkzeug.
+Ein Klick auf das Tool-Box-Symbol öffnet die Übersicht: fünf Kacheln, zwei je Reihe und
+die Bild-Lupe über die ganze Breite darunter. Jede Kachel zeigt Symbol, Name und den
+aktuellen Stand (Anzahl der Abfolgen, an oder aus, Anzahl der Markierungen, an oder aus
+mit der Zahl der Ausnahmen, an oder aus). Erst ein Klick auf eine Kachel öffnet das
+Werkzeug.
 
 Im Werkzeug steht sein Name im Kopf, links daneben führt **‹** zurück zur Übersicht,
 ebenso `Esc`. Auf der Übersicht schließt `Esc` das Popup wie gewohnt.
@@ -230,6 +231,51 @@ Website — auch Einträge geschützter Websites verschwinden dabei. Deshalb sin
 bewusst vom Rest getrennt, haben einen eigenen Warnhinweis und einen eigenen Knopf, der
 **zweimal** geklickt werden muss.
 
+## Werkzeug 5: Bild-Lupe
+
+Die Bild-Lupe ist dauerhaft aktiv. Mauszeiger über ein Bild halten und `Z` drücken: das
+Bild erscheint groß über der Seite, auf abgedunkeltem Hintergrund.
+
+Genommen wird die größte Fassung, die die Seite **schon mitliefert**, in dieser
+Reihenfolge:
+
+1. Das Vorschaubild ist ein Link auf eine Bilddatei (`.jpg`, `.png`, `.webp` …).
+2. Das Bild nennt eine größere Fassung in einem Attribut (`data-zoom-image`,
+   `data-large_image` und ähnliche, wie sie Shops und Galerien verwenden).
+3. Die größte Angabe aus `srcset`, auch aus `<source>` in einem `<picture>`.
+4. Das nachzuladende Bild (`data-src`), zuletzt das angezeigte Bild selbst.
+
+Lässt sich eine Fassung nicht laden, kommt die nächste dran. Das angezeigte Bild steht
+sofort da und wird gegen die große Fassung getauscht, sobald sie geladen ist. Liegt kein
+`<img>` unter dem Mauszeiger, nimmt die Lupe ein Hintergrundbild, falls das Element dort
+eines hat. Auch Bilder unter einer durchsichtigen Schicht werden gefunden.
+
+| Bedienung | Wirkung |
+|---|---|
+| `Z` über einem Bild | groß anzeigen |
+| Mausrad | stufenlos hinein- und herauszoomen, die Stelle unter dem Mauszeiger bleibt stehen |
+| `+` / `-` | eine Stufe hinein oder heraus, um die Fenstermitte |
+| Ziehen mit gedrückter Maustaste | Ausschnitt verschieben |
+| Klick aufs Bild | eingepasst: hineinzoomen (große Bilder auf Originalgröße, kleine aufs Doppelte); gezoomt: wieder eingepasst |
+| `0` | wieder eingepasst |
+| `Z`, `Esc` oder Klick daneben | schließen |
+
+- Eingepasst nimmt das Bild höchstens 95 % des Fensters ein. Kleine Bilder werden dabei
+  höchstens auf das Doppelte vergrößert.
+- Hineinzoomen geht bis 800 % der Originalgröße, bei sehr kleinen Bildern mindestens bis
+  zum Vierfachen der eingepassten Größe. Über 100 % wird das Bild unscharf — mehr Pixel,
+  als die Seite liefert, gibt es nicht. Kleiner als eingepasst geht es nicht.
+- Verschieben geht nur so weit, dass kein leerer Rand ins Fenster rutscht; passt das Bild
+  in einer Richtung hinein, bleibt es dort mittig.
+- Unten steht die echte Größe des Bildes in Pixeln und die aktuelle Zoomstufe — an der
+  Pixelgröße sieht man, ob eine größere Fassung gefunden wurde.
+- Steht kein Bild unter dem Mauszeiger oder ist ein Eingabefeld aktiv, bleibt `Z` ein
+  gewöhnlicher Buchstabe und gehört der Seite. Mit `Strg`, `Alt` oder `Win` passiert
+  ebenfalls nichts.
+
+Abschalten lässt sich das Werkzeug im Popup unter der Kachel **Bild-Lupe** über
+**Auf allen Seiten aktiv**; der Schalter wirkt sofort in allen offenen Tabs.
+
 ## Aufbau
 
 | Datei | Aufgabe |
@@ -237,10 +283,11 @@ bewusst vom Rest getrennt, haben einen eigenen Warnhinweis und einen eigenen Kno
 | `manifest.json` | Erweiterungsbeschreibung (MV3) |
 | `background.js` | Dienst: meldet die Tab-ID, räumt Tab-Zustände auf, führt die Ablage des Textmarkers |
 | `background/putzer.js` | Datenputzer: Tab-Zählung je Domain, Whitelist, Löschaufträge |
-| `popup/` | Übersicht mit vier Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
+| `popup/` | Übersicht mit fünf Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
 | `content/clicker.js` | Web-Klicker: Bedienfeld, Aufnahme, Wiedergabe |
 | `content/scroller.js` | Scroller rechts unten |
 | `content/marker.js` | Textmarker: Auswahl-Symbol, Markieren, Löschen, Wiedereintragen |
+| `content/lupe.js` | Bild-Lupe: größte Fassung suchen und groß anzeigen |
 | `icons/` | Symbole in 16, 48 und 128 Pixeln |
 
 ## Grenzen
@@ -279,3 +326,10 @@ bewusst vom Rest getrennt, haben einen eigenen Warnhinweis und einen eigenen Kno
   nie zwei ineinander.
 - In der Bilanz stehen Websites und Cookies, nicht die gelöschten Datenmengen: sobald
   der Tab zu ist, lässt sich der Seitenspeicher nicht mehr messen.
+- Die Bild-Lupe sucht nur, was die Seite selbst mitliefert. Wo eine größere Fassung erst
+  über eine eigene Regel je Website zu erraten wäre (etwa durch Umschreiben der Adresse),
+  zeigt sie das angezeigte Bild vergrößert.
+- Die Bild-Lupe wirkt auf die Hauptseite; Bilder in iframes und in fremdem Shadow DOM
+  findet sie nicht. Ebenso wenig Videos, Canvas-Grafiken und Bilder, die per CSS nur als
+  `::before`/`::after` gezeichnet werden.
+- `Z` löst nur aus, nachdem die Maus auf der Seite einmal bewegt wurde.
