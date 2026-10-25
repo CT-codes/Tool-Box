@@ -36,6 +36,7 @@ einklappen und über `✕` schließen.
 - **Stelle wählen** anklicken, danach die gewünschte Stelle auf der Seite anklicken
   (`Esc` bricht die Auswahl ab).
 - **Anzahl Klicks** (Vorgabe 100) und **Pause (ms)** zwischen den Klicks einstellen.
+  Beide Werte werden gemerkt und gelten danach in jedem Tab, auch nach einem Neustart.
 - **Start** klickt die Stelle so oft wie eingestellt an, **Stopp** bricht ab.
 
 Die Stelle wird als Element gemerkt (CSS-Selektor plus Position innerhalb des

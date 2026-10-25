@@ -12,8 +12,9 @@
     return;
   }
 
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   const SEQ_KEY = 'toolbox.webklicker.sequences';
+  const POINT_KEY = 'toolbox.webklicker.point';   // Anzahl und Pause, tab-übergreifend
   const MAX_STEP_DELAY = 15000;
 
   let TAB_KEY = null;
@@ -92,6 +93,10 @@
   }
   async function saveSequences(seqs) {
     await storageSet({ [SEQ_KEY]: seqs });
+  }
+
+  function savePointPrefs() {
+    storageSet({ [POINT_KEY]: { count: state.count, interval: state.interval } });
   }
 
   /* --------------------------------------------------- Element -> Selektor */
@@ -479,11 +484,11 @@
     const inpInterval = h('input', { type: 'number', min: '0', max: '60000', step: '10', value: String(state.interval) });
     inpCount.addEventListener('change', () => {
       state.count = clamp(num(inpCount.value, 100), 1, 100000);
-      inpCount.value = state.count; persist(true);
+      inpCount.value = state.count; persist(true); savePointPrefs();
     });
     inpInterval.addEventListener('change', () => {
       state.interval = clamp(num(inpInterval.value, 100), 0, 60000);
-      inpInterval.value = state.interval; persist(true);
+      inpInterval.value = state.interval; persist(true); savePointPrefs();
     });
     const btnStartPoint = h('button', { class: 'tb-btn pri', text: 'Start', onclick: () => runPoint(null) });
     const btnStopPoint = h('button', { class: 'tb-btn dan', text: 'Stopp', onclick: stopAll });
@@ -823,6 +828,13 @@
         run: saved.run || null,
         pos: saved.pos || null,
       });
+    }
+
+    // Zuletzt eingegebene Anzahl und Pause gelten in jedem Tab, auch nach Neustart.
+    const prefs = (await storageGet(POINT_KEY))[POINT_KEY];
+    if (prefs) {
+      state.count = clamp(num(prefs.count, state.count), 1, 100000);
+      state.interval = clamp(num(prefs.interval, state.interval), 0, 60000);
     }
 
     document.addEventListener('click', onRecordClick, true);
