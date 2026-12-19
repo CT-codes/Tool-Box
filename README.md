@@ -102,6 +102,10 @@ dann wiedergefunden, wenn sich das Layout ändert oder derselbe Satz mehrfach vo
 Ändert sich der Text selbst, fällt die Markierung weg, der Eintrag bleibt aber in der
 Liste.
 
+Auch Text in einem Shadow DOM lässt sich markieren. Web-Apps zeigen Inhalte gern so
+abgeschottet an; Tuta Mail etwa den Mailtext. Der Textmarker liest solche Bereiche an
+der Stelle mit, an der sie angezeigt werden, und legt dort auch die gelbe Farbe ab.
+
 Jede Unterseite zählt für sich: `example.com/eins` und `example.com/zwei` führen
 getrennte Markierungen, ebenso Adressen mit unterschiedlichem Abfrageteil (`?…`). Eine
 gewöhnliche Sprungmarke (`#abschnitt`) gehört dagegen zur selben Seite. Führt eine
@@ -313,13 +317,19 @@ Mausrad den Tab:
 - Am ersten und am letzten erreichbaren Tab **bleibt es stehen**; kurz erscheint
   „Erster Tab" oder „Letzter Tab".
 - Gewechselt wird nur innerhalb des Fensters, in dem das Panel steht.
-- Das Panel hängt neben dem `<body>` der Seite, nicht darin. Web-Apps, die ihre Oberfläche
-  direkt in den `<body>` einhängen und ihn dabei leeren (etwa Tuta Mail), räumen es so
-  nicht mit weg. Ersetzt eine Seite `<body>` oder `<html>` ganz, wird das Panel wieder
-  eingesetzt; kämpft sie dauernd dagegen an, gibt es nach 20 Versuchen in 10 Sekunden
-  auf.
+- Wie Scroller und Textmarker übersteht das Panel Web-Apps, die ihren `<body>` neu
+  aufbauen (siehe „Halt auf Web-Apps" unten).
 - Nach dem Installieren oder Neuladen der Erweiterung erscheint das Panel in schon
   offenen Tabs erst nach einem Neuladen der Seite. Das steht auch als Hinweis im Popup.
+
+## Halt auf Web-Apps
+
+Scroller, Textmarker und Tab-Rad hängen ihr Element neben den `<body>` der Seite, nicht
+hinein. Web-Apps, die ihre Oberfläche direkt in den `<body>` einhängen und ihn beim
+ersten Aufbau leeren (etwa Tuta Mail), räumen sie so nicht mit weg. Ersetzt eine Seite
+`<body>` oder `<html>` ganz, wird das Element wieder eingesetzt; kämpft sie dauernd
+dagegen an, geben die Werkzeuge nach 20 Versuchen in 10 Sekunden auf. Das übernimmt
+`content/anker.js` für alle drei.
 
 ## Aufbau
 
@@ -330,6 +340,7 @@ Mausrad den Tab:
 | `background/putzer.js` | Datenputzer: Tab-Zählung je Domain, Whitelist, Löschaufträge |
 | `background/tabrad.js` | Tab-Rad: nächsten erlaubten Tab bestimmen und wechseln, Häkchen beachten |
 | `popup/` | Übersicht mit sechs Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
+| `content/anker.js` | Hängt die Elemente von Scroller, Textmarker und Tab-Rad an die Seite und hält sie dort |
 | `content/clicker.js` | Web-Klicker: Bedienfeld, Aufnahme, Wiedergabe |
 | `content/scroller.js` | Scroller rechts unten |
 | `content/marker.js` | Textmarker: Auswahl-Symbol, Markieren, Löschen, Wiedereintragen |
@@ -344,7 +355,9 @@ Mausrad den Tab:
 - Klicks in eingebetteten Rahmen (iframes) werden nicht erfasst.
 - Der Scroller wirkt auf die Hauptseite, nicht auf Inhalte in iframes.
 - Der Textmarker wirkt ebenfalls nur auf die Hauptseite; Text in iframes und in
-  Eingabefeldern lässt sich nicht markieren.
+  Eingabefeldern lässt sich nicht markieren. Shadow DOM dagegen schon (siehe oben).
+- Baut eine Web-App den Inhalt erst später als rund fünf Sekunden nach dem Wechsel der
+  Adresse auf, werden ihre Markierungen erst nach einem Neuladen wieder eingetragen.
 - Reicht eine neue Auswahl in eine bestehende Markierung hinein, wird nur der noch
   freie Teil eingefärbt.
 - Dieselbe Seite mit anderen Abfrageparametern (`?…`) gilt als andere Unterseite.

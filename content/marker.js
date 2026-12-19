@@ -55,35 +55,68 @@
 
   /* ------------------------------------------- Seitentext und Textstellen */
 
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'TEMPLATE']);
+
+  /* Shadow DOM eines Elements: offene direkt, geschlossene nur über die
+   * Erweiterungsschnittstelle (die gibt es nur im Content-Skript). */
+  function shadowOf(el) {
+    if (el.shadowRoot) return el.shadowRoot;
+    try {
+      if (chrome.dom && chrome.dom.openOrClosedShadowRoot) return chrome.dom.openOrClosedShadowRoot(el) || null;
+    } catch (e) { /* ohne Erweiterungskontext eben nicht */ }
+    return null;
+  }
+
+  /* Textknoten in Anzeigereihenfolge sammeln, auch aus Shadow DOM: Web-Apps wie
+   * Tuta zeigen den Mailtext in einem eigenen Shadow DOM. Hat ein Element eines,
+   * zählt dessen Inhalt; was über <slot> hineingereicht wird, steht an der Stelle
+   * des Slots. Elemente der Werkzeuge selbst (__toolbox_…) bleiben draußen. */
+  function collect(node, texts, roots) {
+    if (node.nodeType === 3) {
+      if (node.nodeValue) texts.push(node);
+      return;
+    }
+    if (node.nodeType === 1) {
+      if (SKIP_TAGS.has(node.nodeName)) return;
+      if (node.id && node.id.startsWith('__toolbox_')) return;
+      const sr = shadowOf(node);
+      if (sr) {
+        roots.push(sr);
+        collect(sr, texts, roots);
+        return;
+      }
+      if (node.nodeName === 'SLOT' && node.assignedNodes) {
+        const given = node.assignedNodes({ flatten: true });
+        if (given.length) {
+          for (const g of given) collect(g, texts, roots);
+          return;
+        }
+      }
+    } else if (node.nodeType !== 11) {
+      return;   // nur Elemente und Shadow-Wurzeln haben hier Kinder
+    }
+    for (let c = node.firstChild; c; c = c.nextSibling) collect(c, texts, roots);
+  }
+
   /* Alle Textstücke der Seite hintereinander, mit Positionsangabe je Stück.
-   * Auf diesem Text arbeiten Auswahl und Wiedererkennung gleichermaßen. */
+   * Auf diesem Text arbeiten Auswahl und Wiedererkennung gleichermaßen.
+   * roots: die dabei gefundenen Shadow-Wurzeln. */
   function buildMap() {
     const map = [];
     const parts = [];
+    const roots = [];
     let pos = 0;
-    if (!document.body) return { text: '', map };
+    if (!document.body) return { text: '', map, roots };
 
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        if (!node.nodeValue) return NodeFilter.FILTER_REJECT;
-        const p = node.parentNode;
-        if (!p) return NodeFilter.FILTER_REJECT;
-        const tag = p.nodeName;
-        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA') {
-          return NodeFilter.FILTER_REJECT;
-        }
-        if (host && host.contains(node)) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      },
-    });
-
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const texts = [];
+    collect(document.body, texts, roots);
+    for (const n of texts) {
       const len = n.nodeValue.length;
       map.push({ node: n, start: pos, end: pos + len });
       parts.push(n.nodeValue);
       pos += len;
     }
-    return { text: parts.join(''), map };
+    return { text: parts.join(''), map, roots };
   }
 
   /* Grenze eines Bereichs in eine Position im Seitentext umrechnen. */
@@ -139,21 +172,42 @@
       mark.setAttribute('data-tb-id', String(id));
       node.parentNode.insertBefore(mark, node);
       mark.appendChild(node);
+      // Im Shadow DOM gilt die Regel aus dem <head> nicht: dort eine eigene ablegen.
+      const root = mark.getRootNode();
+      if (root !== document && root.nodeType === 11) addStyle(root);
       hits++;
     }
     return hits;
   }
 
-  /* Markierungen wieder auflösen; ohne id alle. */
+  const STYLE_ID = '__toolbox_hl_style__';
+  const STYLE_TEXT =
+    'mark.' + CLS + ' { background: #ffe36e !important; color: #111 !important;'
+    + ' border-radius: 2px; padding: 0 1px; cursor: pointer; }\n'
+    + 'mark.' + CLS + ':hover { background: #ffd23a !important; }';
+
+  /* Regel für die Markierungen in <head> oder eine Shadow-Wurzel legen, einmal. */
+  function addStyle(where) {
+    if (where.querySelector && where.querySelector('style#' + STYLE_ID)) return;
+    const st = document.createElement('style');
+    st.id = STYLE_ID;
+    st.textContent = STYLE_TEXT;
+    where.appendChild(st);
+  }
+
+  /* Markierungen wieder auflösen; ohne id alle - auch die im Shadow DOM. */
   function unwrap(id) {
     const sel = id == null ? 'mark.' + CLS : 'mark.' + CLS + '[data-tb-id="' + id + '"]';
-    document.querySelectorAll(sel).forEach((m) => {
-      const parent = m.parentNode;
-      if (!parent) return;
-      while (m.firstChild) parent.insertBefore(m.firstChild, m);
-      parent.removeChild(m);
-      parent.normalize();
-    });
+    const places = [document].concat(buildMap().roots);
+    for (const place of places) {
+      place.querySelectorAll(sel).forEach((m) => {
+        const parent = m.parentNode;
+        if (!parent) return;
+        while (m.firstChild) parent.insertBefore(m.firstChild, m);
+        parent.removeChild(m);
+        parent.normalize();
+      });
+    }
   }
 
   /* ------------------------------------------------------ Wiedererkennung */
@@ -266,16 +320,14 @@
     root.appendChild(btnMark);
     root.appendChild(btnDel);
 
-    (document.body || document.documentElement).appendChild(host);
+    // An <html> statt in den <body>, und dort gehalten - siehe content/anker.js.
+    // Fehlt der Anker, wenigstens neben den <body> hängen.
+    const anker = window.__TOOLBOX_ANKER__;
+    if (anker) anker.keep(host);
+    else (document.documentElement || document.body).appendChild(host);
 
     // Die Markierungen sitzen in der Seite selbst, brauchen also eine eigene Regel.
-    const pageStyle = document.createElement('style');
-    pageStyle.id = '__toolbox_hl_style__';
-    pageStyle.textContent =
-      'mark.' + CLS + ' { background: #ffe36e !important; color: #111 !important;'
-      + ' border-radius: 2px; padding: 0 1px; cursor: pointer; }\n'
-      + 'mark.' + CLS + ':hover { background: #ffd23a !important; }';
-    (document.head || document.documentElement).appendChild(pageStyle);
+    addStyle(document.head || document.documentElement);
   }
 
   function place(btn, rect) {
@@ -301,24 +353,67 @@
     return !!(host && node && (node === host || host.contains(node)));
   }
 
-  function lastRect(range) {
-    const rects = range.getClientRects();
-    if (rects && rects.length) return rects[rects.length - 1];
+  /* Rechteck am Ende der Auswahl, für das Symbol. Liegen Anfang und Ende in
+   * verschiedenen Bäumen (Seite und Shadow DOM), lässt sich kein Range über beide
+   * bilden - dann zählt allein die Endstelle. */
+  function lastRect(sr) {
+    const range = document.createRange();
+    try {
+      if (sr.startContainer.getRootNode() === sr.endContainer.getRootNode()) {
+        range.setStart(sr.startContainer, sr.startOffset);
+        range.setEnd(sr.endContainer, sr.endOffset);
+        const rects = range.getClientRects();
+        if (rects && rects.length) return rects[rects.length - 1];
+      }
+      range.setStart(sr.endContainer, sr.endOffset);
+      range.collapse(true);
+    } catch (e) { /* Stelle nicht mehr im Dokument */ }
     return range.getBoundingClientRect();
   }
 
+  /* Die Auswahl als Bereich mit echten Textstellen. Liegt sie im Shadow DOM,
+   * meldet window.getSelection() nur einen leeren Bereich am Host (gemessen in
+   * Chromium 156) - getComposedRanges mit den bekannten Shadow-Wurzeln oder die
+   * Auswahl der Wurzel selbst liefern die richtigen Stellen. */
+  function selectedRange(sel, roots, target) {
+    if (sel.getComposedRanges) {
+      try {
+        const r = sel.getComposedRanges({ shadowRoots: roots })[0];
+        if (r && !r.collapsed) return r;
+      } catch (e) { /* ältere Form ohne Wörterbuch */ }
+    }
+    const root = target && target.getRootNode ? target.getRootNode() : null;
+    if (root && root !== document && root.getSelection) {
+      const s = root.getSelection();
+      if (s && s.rangeCount && !s.getRangeAt(0).collapsed) return s.getRangeAt(0);
+    }
+    const r = sel.getRangeAt(0);
+    return r.collapsed ? null : r;
+  }
+
+  /* Tatsächlich fokussiertes Element, auch im Shadow DOM. */
+  function deepActive() {
+    let ae = document.activeElement;
+    while (ae && ae.shadowRoot && ae.shadowRoot.activeElement) ae = ae.shadowRoot.activeElement;
+    return ae;
+  }
+
   function onPointerUp(ev) {
-    if (insideOwnUi(ev.target)) return;
-    const target = ev.target;
+    // Das eigentliche Ziel, auch wenn es im Shadow DOM liegt (ev.target wäre der Host).
+    const target = (ev.composedPath && ev.composedPath()[0]) || ev.target;
+    if (insideOwnUi(target) || insideOwnUi(ev.target)) return;
     setTimeout(() => check(target), 0);
   }
 
   function check(target) {
     const sel = window.getSelection();
-    const hasText = !!(sel && sel.rangeCount && !sel.isCollapsed && sel.toString().trim());
+    // Nicht isCollapsed prüfen: bei einer Auswahl im Shadow DOM ist das true, obwohl
+    // Text ausgewählt ist. toString() liefert den Text in beiden Fällen.
+    const hasText = !!(sel && sel.rangeCount && sel.toString().trim());
 
     // Klick auf eine bestehende Markierung: Lösch-Symbol dazu zeigen.
-    const mark = target && target.closest ? target.closest('mark.' + CLS) : null;
+    const el = target && target.nodeType === 3 ? target.parentElement : target;
+    const mark = el && el.closest ? el.closest('mark.' + CLS) : null;
     if (!hasText && mark) {
       hideButtons();
       activeId = mark.getAttribute('data-tb-id');
@@ -328,16 +423,17 @@
 
     if (!hasText) { hideButtons(); return; }
 
-    const ae = document.activeElement;
+    const ae = deepActive();
     if (ae && (ae.nodeName === 'INPUT' || ae.nodeName === 'TEXTAREA' || ae.isContentEditable)) {
       hideButtons();
       return;
     }
 
-    const range = sel.getRangeAt(0);
-    if (insideOwnUi(range.commonAncestorContainer)) { hideButtons(); return; }
+    const { text, map, roots } = buildMap();
+    const range = selectedRange(sel, roots, target);
+    if (!range) { hideButtons(); return; }
+    if (insideOwnUi(range.startContainer) || insideOwnUi(range.endContainer)) { hideButtons(); return; }
 
-    const { text, map } = buildMap();
     const start = pointOffset(map, range.startContainer, range.startOffset, false);
     const end = pointOffset(map, range.endContainer, range.endOffset, true);
     if (start < 0 || end < 0 || end <= start || end - start > MAX_TEXT) { hideButtons(); return; }

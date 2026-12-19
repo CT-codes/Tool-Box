@@ -20,6 +20,7 @@
   let btnDown = null;
   let enabled = true;
   let ticking = false;
+  let release = null;      // beendet das Festhalten des Elements (content/anker.js)
 
   /* ------------------------------------------------------- Bildlauf-Bereich */
 
@@ -69,6 +70,15 @@
   }
 
   /* -------------------------------------------------------------------- UI */
+
+  // Fehlt der Anker (sollte nicht vorkommen, er wird vorher geladen), wenigstens
+  // neben den <body> hängen.
+  function keepOnPage(el) {
+    const anker = window.__TOOLBOX_ANKER__;
+    if (anker) return anker.keep(el);
+    (document.documentElement || document.body).appendChild(el);
+    return null;
+  }
 
   const CSS_TEXT = [
     ':host { all: initial; }',
@@ -129,10 +139,12 @@
     box.appendChild(btnDown);
     root.appendChild(box);
 
-    (document.body || document.documentElement).appendChild(host);
+    // An <html> statt in den <body>, und dort gehalten - siehe content/anker.js.
+    release = keepOnPage(host);
   }
 
   function removeUi() {
+    if (release) { release(); release = null; }
     if (host && host.parentNode) host.parentNode.removeChild(host);
     host = null; box = null; btnUp = null; btnMid = null; btnDown = null;
   }

@@ -31,8 +31,7 @@
   let busy = false;         // eine Nachricht ist unterwegs
   let flashTimer = 0;
   let dragging = null;
-  let guard = null;         // wacht darüber, dass die Seite das Panel nicht entfernt
-  let rescues = [];         // Zeitpunkte des Wiedereinsetzens, gegen ein Hin und Her
+  let release = null;       // beendet das Festhalten des Panels (content/anker.js)
 
   /* ------------------------------------------------------- Dienst fragen */
 
@@ -178,41 +177,19 @@
     head.addEventListener('pointerdown', dragStart);
 
     ui = { panel, head, prev, next, posEl, sub };
-    attach();
-    watch();
+    // An <html> statt in den <body>, und dort gehalten - siehe content/anker.js.
+    // Fehlt der Anker, wenigstens neben den <body> hängen.
+    const anker = window.__TOOLBOX_ANKER__;
+    if (anker) release = anker.keep(host);
+    else (document.documentElement || document.body).appendChild(host);
     place();
     addEventListener('resize', place);
     document.addEventListener('visibilitychange', onVisible);
     refresh();
   }
 
-  // Neben den <body>, nicht hinein: Web-Apps, die ihre Oberfläche direkt in den
-  // <body> einhängen (etwa Tuta mit Mithril), leeren ihn beim ersten Aufbau
-  // vollständig - ein Panel darin wäre danach weg.
-  function attach() {
-    if (host && !host.isConnected) (document.documentElement || document.body).appendChild(host);
-  }
-
-  // Entfernt eine Seite das Panel trotzdem (ersetzt etwa <html> oder <body>
-  // ganz), wird es wieder eingesetzt. Kämpft die Seite dagegen an, gibt das
-  // Panel nach 20 Versuchen in 10 Sekunden auf, statt die Seite zu blockieren.
-  function watch() {
-    if (guard) return;
-    guard = new MutationObserver(() => {
-      if (!host || host.isConnected) return;
-      const now = Date.now();
-      rescues = rescues.filter((t) => now - t < 10000);
-      if (rescues.length >= 20) return;
-      rescues.push(now);
-      attach();
-      if (document.documentElement) guard.observe(document.documentElement, { childList: true });
-    });
-    guard.observe(document, { childList: true });
-    if (document.documentElement) guard.observe(document.documentElement, { childList: true });
-  }
-
   function removeUi() {
-    if (guard) { guard.disconnect(); guard = null; }
+    if (release) { release(); release = null; }
     if (host && host.parentNode) host.parentNode.removeChild(host);
     removeEventListener('resize', place);
     document.removeEventListener('visibilitychange', onVisible);
