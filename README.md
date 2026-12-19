@@ -1,7 +1,7 @@
 # Tool-Box
 
 Browsererweiterung für Brave (Manifest V3, läuft ebenso in Chrome und Edge).
-Ein Werkzeugkasten, der nach und nach wächst. Enthalten sind bisher fünf Werkzeuge.
+Ein Werkzeugkasten, der nach und nach wächst. Enthalten sind bisher sechs Werkzeuge.
 
 ## Installation in Brave
 
@@ -15,11 +15,10 @@ und die betroffenen Tabs neu laden.
 
 ## Übersicht im Popup
 
-Ein Klick auf das Tool-Box-Symbol öffnet die Übersicht: fünf Kacheln, zwei je Reihe und
-die Bild-Lupe über die ganze Breite darunter. Jede Kachel zeigt Symbol, Name und den
-aktuellen Stand (Anzahl der Abfolgen, an oder aus, Anzahl der Markierungen, an oder aus
-mit der Zahl der Ausnahmen, an oder aus). Erst ein Klick auf eine Kachel öffnet das
-Werkzeug.
+Ein Klick auf das Tool-Box-Symbol öffnet die Übersicht: sechs Kacheln in drei Reihen zu
+je zwei. Jede Kachel zeigt Symbol, Name und den aktuellen Stand (Anzahl der Abfolgen, an
+oder aus, Anzahl der Markierungen, an oder aus mit der Zahl der Ausnahmen, an oder aus,
+Panel offen oder zu). Erst ein Klick auf eine Kachel öffnet das Werkzeug.
 
 Im Werkzeug steht sein Name im Kopf, links daneben führt **‹** zurück zur Übersicht,
 ebenso `Esc`. Auf der Übersicht schließt `Esc` das Popup wie gewohnt.
@@ -277,6 +276,51 @@ eines hat. Auch Bilder unter einer durchsichtigen Schicht werden gefunden.
 Abschalten lässt sich das Werkzeug im Popup unter der Kachel **Bild-Lupe** über
 **Auf allen Seiten aktiv**; der Schalter wirkt sofort in allen offenen Tabs.
 
+## Werkzeug 6: Tab-Rad
+
+Im Popup die Kachel **Tab-Rad** und dort **Panel ein-/ausblenden** wählen. Auf der Seite
+erscheint oben in der Mitte ein kleines Panel. Steht der Mauszeiger darauf, wechselt das
+Mausrad den Tab:
+
+| Bedienung | Wirkung |
+|---|---|
+| Mausrad runter | Tab rechts davon |
+| Mausrad hoch | Tab links davon |
+| `‹` / `›` | ebenso, per Klick |
+| Ziehen am Kopf | Panel verschieben |
+| `✕` | Panel schließen |
+
+- Neben dem Panel scrollt das Mausrad die Seite wie immer.
+- Das Panel ist in **allen Tabs** zugleich offen und steht überall an derselben Stelle.
+  Nach dem Wechsel liegt es deshalb im neuen Tab wieder unter dem Mauszeiger, und man
+  kann in einem Zug weiterdrehen. Verschieben und Schließen wirken ebenfalls in allen
+  Tabs.
+- Jede Raste am Mausrad ist ein Tab. Am Touchpad zählt der Weg: rund 100 Pixel
+  Wischen ergeben einen Tab.
+- Die Mitte zeigt, der wievielte Tab im Fenster es ist („5 / 12"). Geht es in eine
+  Richtung nicht weiter, wird der Pfeil dorthin blass.
+- Was übersprungen wird, legen zwei Häkchen in der Ansicht **Tab-Rad** fest. Sie wirken
+  sofort, auch auf die blassen Pfeile in offenen Panels:
+
+  | Häkchen | Vorgabe | Wirkung |
+  |---|---|---|
+  | Systemseiten überspringen | an | Tabs, auf denen das Panel nicht erscheinen kann: interne Seiten (`brave://…`, Neuer Tab), der Web Store und `file:`-Adressen, solange der Erweiterung der Zugriff auf Dateiadressen nicht erlaubt ist |
+  | Zugeklappte Tab-Gruppen überspringen | aus | Tabs in zugeklappten Gruppen; offene Gruppen blättert das Rad normal durch |
+
+  Ohne das erste Häkchen landet das Rad auch auf internen Seiten. Dort gibt es kein
+  Panel, weiter geht es per Klick oder `Strg+Tab`. Übersprungene Tabs zählen in
+  „5 / 12" trotzdem mit, damit die Zahl zur Tab-Leiste passt.
+- Am ersten und am letzten erreichbaren Tab **bleibt es stehen**; kurz erscheint
+  „Erster Tab" oder „Letzter Tab".
+- Gewechselt wird nur innerhalb des Fensters, in dem das Panel steht.
+- Das Panel hängt neben dem `<body>` der Seite, nicht darin. Web-Apps, die ihre Oberfläche
+  direkt in den `<body>` einhängen und ihn dabei leeren (etwa Tuta Mail), räumen es so
+  nicht mit weg. Ersetzt eine Seite `<body>` oder `<html>` ganz, wird das Panel wieder
+  eingesetzt; kämpft sie dauernd dagegen an, gibt es nach 20 Versuchen in 10 Sekunden
+  auf.
+- Nach dem Installieren oder Neuladen der Erweiterung erscheint das Panel in schon
+  offenen Tabs erst nach einem Neuladen der Seite. Das steht auch als Hinweis im Popup.
+
 ## Aufbau
 
 | Datei | Aufgabe |
@@ -284,11 +328,13 @@ Abschalten lässt sich das Werkzeug im Popup unter der Kachel **Bild-Lupe** übe
 | `manifest.json` | Erweiterungsbeschreibung (MV3) |
 | `background.js` | Dienst: meldet die Tab-ID, räumt Tab-Zustände auf, führt die Ablage des Textmarkers |
 | `background/putzer.js` | Datenputzer: Tab-Zählung je Domain, Whitelist, Löschaufträge |
-| `popup/` | Übersicht mit fünf Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
+| `background/tabrad.js` | Tab-Rad: nächsten erlaubten Tab bestimmen und wechseln, Häkchen beachten |
+| `popup/` | Übersicht mit sechs Kacheln im Symbolleisten-Menü, dahinter die Werkzeuge |
 | `content/clicker.js` | Web-Klicker: Bedienfeld, Aufnahme, Wiedergabe |
 | `content/scroller.js` | Scroller rechts unten |
 | `content/marker.js` | Textmarker: Auswahl-Symbol, Markieren, Löschen, Wiedereintragen |
 | `content/lupe.js` | Bild-Lupe: größte Fassung suchen und groß anzeigen |
+| `content/tabrad.js` | Tab-Rad: Panel, Mausrad, Anzeige der Tab-Stelle |
 | `icons/` | Symbole in 16, 48 und 128 Pixeln |
 
 ## Grenzen
@@ -334,3 +380,11 @@ Abschalten lässt sich das Werkzeug im Popup unter der Kachel **Bild-Lupe** übe
   findet sie nicht. Ebenso wenig Videos, Canvas-Grafiken und Bilder, die per CSS nur als
   `::before`/`::after` gezeichnet werden.
 - `Z` löst nur aus, nachdem die Maus auf der Seite einmal bewegt wurde.
+- Das Tab-Rad wirkt nur über seinem eigenen Panel, nicht über der Tab-Leiste des
+  Browsers: dort kommt keine Erweiterung an das Mausrad heran.
+- Tabs, die der Browser schlafen gelegt hat oder die nach einem Neustart noch nicht
+  geladen sind, laden beim Wechsel erst. Ihr Panel erscheint, sobald die Seite steht; bis
+  dahin geht das Drehen ins Leere.
+- Tabs, die schon vor dem Laden oder Neuladen der Erweiterung offen waren, zeigen das
+  Panel erst nach einem Neuladen der Seite. Beim Durchdrehen werden sie trotzdem
+  angesprungen.

@@ -12,7 +12,7 @@
     return;
   }
 
-  const VERSION = '1.5.1';
+  const VERSION = '1.6.0';
   const SEQ_KEY = 'toolbox.webklicker.sequences';
   const POINT_KEY = 'toolbox.webklicker.point';   // Anzahl und Pause, tab-übergreifend
   const MAX_STEP_DELAY = 15000;

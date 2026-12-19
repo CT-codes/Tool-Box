@@ -1,12 +1,15 @@
-/* Tool-Box - Popup: Übersicht mit fünf Kacheln; ein Klick öffnet das Werkzeug.
+/* Tool-Box - Popup: Übersicht mit sechs Kacheln; ein Klick öffnet das Werkzeug.
  * Werkzeuge: Panel des Web-Klickers, Schalter des Scrollers, Liste der
  * Markierungen des Textmarkers nach Website, Whitelist des Datenputzers,
- * Schalter der Bild-Lupe. */
+ * Schalter der Bild-Lupe, Panel des Tab-Rads. */
 'use strict';
 
 const SEQ_KEY = 'toolbox.webklicker.sequences';
 const SCROLL_KEY = 'toolbox.scroller.enabled';
 const LUPE_KEY = 'toolbox.lupe.enabled';
+const TABRAD_KEY = 'toolbox.tabrad.open';
+const TR_SYSTEM_KEY = 'toolbox.tabrad.skipSystem';
+const TR_COLLAPSED_KEY = 'toolbox.tabrad.skipCollapsed';
 
 const msgEl = document.getElementById('msg');
 const btn = document.getElementById('toggle');
@@ -33,7 +36,8 @@ const TITLES = {
   scroller: 'Scroller',
   marker: 'Textmarker',
   putzer: 'Datenputzer',
-  lupe: 'Bild-Lupe'
+  lupe: 'Bild-Lupe',
+  tabrad: 'Tab-Rad'
 };
 
 function showView(view) {
@@ -126,6 +130,55 @@ lupeBox.addEventListener('change', async () => {
   paintLupeState(on);
   await chrome.storage.local.set({ [LUPE_KEY]: on });
   say(on ? 'Bild-Lupe eingeschaltet.' : 'Bild-Lupe ausgeschaltet.');
+});
+
+/* --------------------------------------------------------------- Tab-Rad */
+
+const trState = document.getElementById('trState');
+
+function paintTabradState(open) {
+  trState.textContent = open ? 'Panel offen' : 'Panel zu';
+}
+
+const trSystem = document.getElementById('trSkipSystem');
+const trCollapsed = document.getElementById('trSkipCollapsed');
+
+async function showTabradState() {
+  const data = await chrome.storage.local.get([TABRAD_KEY, TR_SYSTEM_KEY, TR_COLLAPSED_KEY]);
+  paintTabradState(!!(data && data[TABRAD_KEY] === true));
+  // Vorgaben: Systemseiten überspringen an, zugeklappte Gruppen aus.
+  trSystem.checked = !(data && data[TR_SYSTEM_KEY] === false);
+  trCollapsed.checked = !!(data && data[TR_COLLAPSED_KEY] === true);
+}
+
+trSystem.addEventListener('change', async () => {
+  const on = trSystem.checked;
+  await chrome.storage.local.set({ [TR_SYSTEM_KEY]: on });
+  say(on ? 'Systemseiten werden übersprungen.' : 'Systemseiten werden angesprungen.');
+});
+
+trCollapsed.addEventListener('change', async () => {
+  const on = trCollapsed.checked;
+  await chrome.storage.local.set({ [TR_COLLAPSED_KEY]: on });
+  say(on ? 'Zugeklappte Tab-Gruppen werden übersprungen.' : 'Zugeklappte Tab-Gruppen werden angesprungen.');
+});
+
+// Das Panel läuft schon in jeder Seite mit und wartet nur auf den gemeinsamen
+// Schalter - ein- und ausblenden wirkt dadurch in allen Tabs zugleich.
+document.getElementById('trToggle').addEventListener('click', async () => {
+  say('');
+  const data = await chrome.storage.local.get(TABRAD_KEY);
+  const open = !(data && data[TABRAD_KEY] === true);
+  await chrome.storage.local.set({ [TABRAD_KEY]: open });
+  paintTabradState(open);
+  if (!open) { say('Panel ausgeblendet.'); return; }
+
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab || !/^https?:|^file:/.test(tab.url || '')) {
+    say('Panel eingeblendet. Auf dieser Seite kann es nicht erscheinen, in den anderen Tabs schon.');
+    return;
+  }
+  window.close();
 });
 
 /* -------------------------------------------------------------- Textmarker */
@@ -277,6 +330,7 @@ async function showHighlights() {
 showSequenceCount();
 showScrollState();
 showLupeState();
+showTabradState();
 showHighlights();
 
 /* ------------------------------------------------------------ Datenputzer */

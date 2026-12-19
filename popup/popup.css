@@ -54,7 +54,8 @@ body[data-view="clicker"] #view-clicker,
 body[data-view="scroller"] #view-scroller,
 body[data-view="marker"] #view-marker,
 body[data-view="putzer"] #view-putzer,
-body[data-view="lupe"] #view-lupe { display: block; }
+body[data-view="lupe"] #view-lupe,
+body[data-view="tabrad"] #view-tabrad { display: block; }
 
 body[data-view="home"] #view-home { display: grid; }
 
@@ -386,6 +387,22 @@ footer {
 .info-note:empty { display: none; }
 
 #view-putzer .switch + .switch { margin-top: 6px; }
+
+/* Tab-Rad: Hinweis und Häkchen unter dem Knopf */
+#view-tabrad .switch { margin-top: 6px; }
+#view-tabrad .info + .switch { margin-top: 8px; }
+
+/* Sachlicher Hinweis, kein Warnton - anders als .warn. */
+.info {
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #b9cdef;
+  background: #18233a;
+  border: 1px solid #2c4170;
+  border-radius: 6px;
+}
 
 /* Anzahl in der Kopfzeile eines aufklappbaren Blocks. */
 .summe { color: #7b8aa8; font-weight: normal; }
